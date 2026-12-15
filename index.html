@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>能量的旅行 · 能源与动力 · 初一科技课</title>
+<style>
+:root{
+  --bg:#080e1c; --panel:#0e182c; --panel2:#142239; --line:#263a60;
+  --text:#e9f1ff; --muted:#94a8cc; --cyan:#37e2d5; --orange:#ff9f43;
+  --blue:#5b9dff; --green:#7ee787; --red:#ff6b7a; --gold:#ffd166;
+  --purple:#b48cff; --soft:rgba(120,160,220,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#04070f;overflow:hidden}
+body{font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  color:var(--text);-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;background:#04070f}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;
+  transform:translate(-50%,-50%) scale(var(--scale,1));
+  background:var(--bg);overflow:hidden;box-shadow:0 0 90px rgba(0,0,0,.9)}
+#stage::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(110% 80% at 75% 0%,rgba(30,60,120,.20),transparent 60%),
+             radial-gradient(80% 70% at 0% 100%,rgba(20,50,100,.16),transparent 65%)}
+
+/* ---------- 页面 ---------- */
+.slide{position:absolute;inset:0;z-index:1;opacity:0;visibility:hidden;pointer-events:none}
+.slide.active{opacity:1;visibility:visible;pointer-events:auto;z-index:3;animation:fadeIn .22s ease both}
+.slide.noanim.active{animation:none}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ---------- 分步出现（演讲者控制） ---------- */
+.step{opacity:0;visibility:hidden;transform:translateY(14px);pointer-events:none;
+  transition:opacity .4s ease,transform .4s ease,visibility 0s linear .4s}
+.step.on{opacity:1;visibility:visible;transform:none;pointer-events:auto;
+  transition:opacity .4s ease,transform .4s ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){.step,.step.on{transition:none}}
+.no-transition .step{transition:none!important}
+
+/* ---------- 页眉 ---------- */
+.head{position:absolute;left:64px;top:44px;right:64px;z-index:2}
+.head h2{font-size:38px;font-weight:700;letter-spacing:.04em;line-height:1.25}
+
+/* ---------- 正文：左一句，右一图 ---------- */
+.body{position:absolute;left:64px;right:64px;top:160px;bottom:44px;z-index:2;
+  display:grid;grid-template-columns:372px 1fr;gap:24px}
+.left{display:flex;flex-direction:column;min-width:0;padding-bottom:58px}
+.brief{font-size:23px;line-height:1.7;letter-spacing:.01em}
+.brief em{font-style:normal;color:var(--cyan);font-weight:700}
+.brief b{color:#fff;font-weight:700}
+.controls{margin-top:24px;display:flex;flex-direction:column;gap:12px}
+.fb{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);
+  font-size:17px;line-height:1.6;color:var(--muted)}
+.fb.good{color:var(--green)} .fb.bad{color:var(--red)}
+.fb:empty{display:none}
+
+/* ---------- 控件 ---------- */
+.row{display:flex;flex-wrap:wrap;gap:10px}
+button{font-family:inherit;font-size:17px;cursor:pointer;border-radius:10px;padding:11px 18px;
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);transition:.15s}
+button:hover{border-color:var(--blue);background:#1b2d4d}
+button.primary{background:var(--blue);color:#06122b;border-color:var(--blue);font-weight:700}
+button.primary:hover{background:#7db2ff}
+button.sel{border-color:var(--cyan);background:rgba(55,226,213,.12);color:var(--cyan)}
+button.done{border-color:var(--green);color:var(--green)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid2 button,.grid3 button{width:100%;padding:12px 8px}
+.wide{display:flex;flex-direction:column;gap:10px}
+.wide button{width:100%;text-align:left;padding:12px 14px;font-size:16px;line-height:1.45}
+.part{background:linear-gradient(155deg,rgba(120,160,220,.09),rgba(120,160,220,.02));
+  border:1px solid var(--soft);border-radius:12px;padding:12px 14px}
+.part b{display:block;font-size:17px;color:var(--cyan);font-weight:700}
+.part span{display:block;font-size:14px;color:var(--muted);margin-top:4px;line-height:1.5}
+.part.q b{color:var(--gold)}
+.sline{display:flex;align-items:center;justify-content:space-between;
+  font-size:17px;color:var(--muted)}
+.sline b{color:var(--cyan);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:22px;accent-color:var(--cyan);cursor:pointer}
+
+/* ---------- 演示台 ---------- */
+.screen{position:relative;align-self:start;width:100%;border:1px solid var(--line);border-radius:16px;
+  overflow:hidden;background:#0d1628;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+#cv{display:block;width:100%;height:auto;position:relative;z-index:1}
+
+/* ---------- 封面（无动画） ---------- */
+.cover-inner{position:absolute;left:96px;top:50%;transform:translateY(-50%);z-index:2;width:540px}
+.cover-inner h1{font-size:84px;font-weight:700;letter-spacing:.06em;line-height:1.18}
+.cover-sub{margin-top:28px;font-size:24px;letter-spacing:.14em;color:var(--cyan)}
+.cover-photo{position:absolute;right:64px;top:50%;transform:translateY(-50%);
+  width:560px;height:420px;border-radius:20px;overflow:hidden;z-index:1;
+  border:1px solid rgba(120,160,220,.22);box-shadow:0 30px 70px rgba(0,0,0,.55);background:#0a1425}
+#coverCv{display:block;width:100%;height:100%}
+
+/* ---------- 结束页 ---------- */
+.end-inner{position:absolute;left:0;right:0;top:210px;text-align:center;z-index:2}
+.end-inner .big{font-size:74px;font-weight:700;letter-spacing:.16em;text-indent:.16em}
+.end-inner .cn{font-size:27px;letter-spacing:.10em;color:var(--cyan);margin-top:26px}
+.end-inner .meta{font-size:18px;letter-spacing:.06em;color:var(--muted);margin-top:36px}
+
+/* ---------- HUD ---------- */
+.pager{position:absolute;right:24px;bottom:12px;z-index:10;font-size:14px;
+  letter-spacing:.12em;color:var(--muted);font-variant-numeric:tabular-nums}
+.pager b{color:var(--text);font-weight:600}
+.progress{position:absolute;left:0;bottom:0;height:2px;width:100%;background:rgba(255,255,255,.06);z-index:10}
+.progress i{display:block;height:100%;width:0;
+  background:linear-gradient(90deg,rgba(55,226,213,.4),var(--cyan));transition:width .35s ease}
+.ctrls{position:absolute;right:24px;top:20px;z-index:12;display:flex;gap:8px}
+.ctrl{width:34px;height:34px;padding:0;border-radius:9px;border:1px solid var(--soft);
+  background:rgba(9,14,28,.55);color:var(--muted);display:grid;place-items:center;font-size:18px}
+.ctrl:hover{color:var(--text);border-color:var(--cyan);background:var(--panel2)}
+.ctrl svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.pnav{position:absolute;left:26px;bottom:14px;z-index:12;display:flex;gap:10px}
+.pnav button{width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--soft);
+  background:rgba(9,14,28,.62);color:var(--text);display:grid;place-items:center;
+  cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.pnav button:hover{border-color:var(--cyan);background:var(--panel2);color:var(--cyan)}
+.pnav button:active{transform:scale(.95)}
+.pnav button:disabled{opacity:.26;cursor:default;border-color:var(--soft);
+  background:rgba(9,14,28,.4);color:var(--muted)}
+.pnav svg{width:22px;height:22px;stroke:currentColor;fill:none;
+  stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 目录 / 黑屏 ---------- */
+.overlay{position:absolute;inset:0;z-index:20;background:rgba(6,10,22,.95);
+  opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;padding:44px 64px}
+.overlay.show{opacity:1;visibility:visible}
+.ov-head{display:flex;justify-content:space-between;align-items:flex-end}
+.ov-head h2{font-size:30px;font-weight:700;letter-spacing:.1em}
+.ov-head h2 small{font-size:13px;letter-spacing:.2em;color:var(--muted);margin-left:12px;font-weight:400}
+.ov-head span{font-size:16px;letter-spacing:.16em;color:var(--muted)}
+.toc{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:24px}
+.toc-item{border:1px solid var(--soft);border-radius:12px;padding:13px 16px;cursor:pointer;
+  display:flex;gap:14px;align-items:baseline;background:rgba(255,255,255,.02);transition:.18s}
+.toc-item:hover{border-color:var(--cyan);background:rgba(55,226,213,.07)}
+.toc-item.cur{border-color:var(--cyan);background:rgba(55,226,213,.11)}
+.toc-item .n{font-size:15px;color:var(--cyan);font-variant-numeric:tabular-nums}
+.toc-item .t{font-size:18px;font-weight:600}
+.ov-foot{margin-top:22px;font-size:15px;letter-spacing:.1em;color:var(--muted)}
+.ov-foot b{color:var(--text);font-weight:600}
+.blackout{position:absolute;inset:0;background:#000;z-index:25;opacity:0;visibility:hidden;
+  transition:.25s;display:grid;place-items:center;cursor:pointer}
+.blackout.show{opacity:1;visibility:visible}
+.blackout span{font-size:16px;letter-spacing:.3em;color:rgba(255,255,255,.3)}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+
+    <!-- 封面 -->
+    <section class="slide cover noanim active">
+      <div class="cover-inner">
+        <h1>能量的<br>旅行</h1>
+        <div class="cover-sub">能源与动力 · 初一科技课</div>
+      </div>
+      <div class="cover-photo"><canvas id="coverCv"></canvas></div>
+    </section>
+
+    <!-- 授课页（内容随站点切换） -->
+    <section class="slide lesson" id="lesson">
+      <div class="head step">
+        <h2 id="title"></h2>
+      </div>
+      <div class="body">
+        <div class="left">
+          <p class="brief step" id="brief"></p>
+          <div class="controls step" id="controls"></div>
+          <div class="fb" id="fb"></div>
+        </div>
+        <div class="screen step"><canvas id="cv"></canvas></div>
+      </div>
+    </section>
+
+    <!-- 结束页 -->
+    <section class="slide end noanim">
+      <div class="end-inner">
+        <div class="big step">能量守恒</div>
+        <div class="cn step">不会凭空产生 · 不会凭空消失 · 只会转换与转移</div>
+        <div class="meta step">能源与动力 · 初一科技课</div>
+      </div>
+    </section>
+
+    <div class="pager" id="pager"></div>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="ctrls">
+      <button class="ctrl" id="btnMenu" title="目录 (O)">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <button class="ctrl" id="btnFull" title="全屏 (F)">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="pnav">
+      <button id="btnPrev" title="上一页 (←)" aria-label="上一页">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="btnNext" title="下一页 (→)" aria-label="下一页">
+        <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+
+    <!-- 目录 -->
+    <div class="overlay" id="overlay">
+      <div class="ov-head">
+        <h2>目录 <small>CONTENTS</small></h2>
+        <span>能量的旅行 · 能源与动力</span>
+      </div>
+      <div class="toc" id="toc"></div>
+      <div class="ov-foot">← → 翻页 / 逐步显示　·　<b>O</b> 目录　·　<b>F</b> 全屏　·　<b>B</b> 黑屏　·　<b>Esc</b> 退出　·　<b>#3</b> 直接定位</div>
+    </div>
+
+    <!-- 黑屏 -->
+    <div class="blackout" id="blackout"><span>B / ESC 返回</span></div>
+  </div>
+</div>
+
+<script>
+/* ========================= 基础 ========================= */
+const $=id=>document.getElementById(id);
+function fb(m,c){const el=$('fb');el.textContent=m||'';el.className='fb'+(c?' '+c:'');}
+let S={};
+
+/* ========================= 演示台绘制（逻辑画布 760 × 480） ========================= */
+const cv=$('cv'), ctx=cv.getContext('2d');
+const W=760,H=480, dpr=Math.min(2,window.devicePixelRatio||1);
+cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+const C={bg:'#0d1628',text:'#e9f1ff',muted:'#94a8cc',cyan:'#37e2d5',orange:'#ff9f43',
+  blue:'#5b9dff',green:'#7ee787',red:'#ff6b7a',gold:'#ffd166',purple:'#b48cff',line:'#263a60'};
+const F='"PingFang SC","Microsoft YaHei",sans-serif';
+/* 能量形式统一配色：全课件一致 */
+const EC={光:C.gold,电:C.blue,化:C.green,热:C.orange,动:C.cyan,势:C.purple,损:C.red};
+const EN={光:'光能',电:'电能',化:'化学能',热:'热能',动:'动能',势:'势能',损:'散热'};
+
+function bg(){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(91,157,255,.06)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}}
+function T(s,x,y,sz,col,align,weight){ctx.font=(weight||'400')+' '+sz+'px '+F;
+  ctx.fillStyle=col||C.text;ctx.textAlign=align||'left';ctx.textBaseline='alphabetic';ctx.fillText(s,x,y);}
+function rr(x,y,w,h,r,fill,stroke,lw){ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
+  if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}}
+function arrow(x1,y1,x2,y2,col,lw,hd){const h=hd||9;ctx.strokeStyle=col;ctx.lineWidth=lw||2;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  const a=Math.atan2(y2-y1,x2-x1);ctx.beginPath();ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-h*Math.cos(a-.52),y2-h*Math.sin(a-.52));
+  ctx.lineTo(x2-h*Math.cos(a+.52),y2-h*Math.sin(a+.52));ctx.closePath();ctx.fillStyle=col;ctx.fill();}
+function dot(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}
+function plate(x,y,w,h){rr(x,y,w,h,10,'rgba(8,14,28,.82)','rgba(120,160,220,.25)',1);}
+/* 流动虚线箭头：表示能量在转移 */
+function flowArrow(x1,y1,x2,y2,col,t,lw){
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw||3;
+  ctx.setLineDash([12,10]);ctx.lineDashOffset=-t*60;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();
+  arrow(x2-14*(x2-x1)/Math.hypot(x2-x1,y2-y1),y2-14*(y2-y1)/Math.hypot(x2-x1,y2-y1),x2,y2,col,lw||3,10);}
+/* 能量节点（圆 + 名称），第 12 站链条用 */
+function eNode(x,y,k,label,r){r=r||34;
+  ctx.save();ctx.globalAlpha=.16;dot(x,y,r+8,EC[k]);ctx.restore();
+  dot(x,y,r,EC[k]);
+  T(EN[k]||label,x,y+6,17,'#08101f','center','700');
+  if(label)T(label,x,y+r+24,14,C.muted,'center');}
+
+/* ========================= 站点 ========================= */
+const steps=[
+/* 0 ─ 第 1 站 · 观察 */{
+ t:'是什么在推动这一切？',
+ brief:'看右边这个早晨。<em>和同桌说一说</em>：汽车、电灯、奔跑的你，各被什么「推动」？',
+ ctrls:()=>`<div class="grid2">
+  <div class="part"><b>什么让汽车跑？</b><span>油箱里装的是什么</span></div>
+  <div class="part"><b>什么让灯亮？</b><span>电线里送来的是什么</span></div>
+  <div class="part"><b>什么让你跑？</b><span>早饭去哪了</span></div>
+  <div class="part q"><b>追到底：都来自哪？</b><span>一直往上追</span></div></div>`,
+ reset:()=>{},
+ draw:(dt,t)=>{bg();
+   /* 太阳 */
+   ctx.save();ctx.translate(110,90);
+   ctx.globalAlpha=.18+.05*Math.sin(t*2);dot(0,0,58,C.gold);ctx.globalAlpha=1;
+   dot(0,0,34,C.gold);
+   ctx.strokeStyle=C.gold;ctx.lineWidth=3;
+   for(let i=0;i<10;i++){const a=i*Math.PI/5+t*.3;
+     ctx.beginPath();ctx.moveTo(44*Math.cos(a),44*Math.sin(a));ctx.lineTo(56*Math.cos(a),56*Math.sin(a));ctx.stroke();}
+   ctx.restore();
+   T('太阳',110,170,15,C.gold,'center','700');
+   /* 地面 */
+   ctx.strokeStyle=C.line;ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(30,400);ctx.lineTo(730,400);ctx.stroke();
+   /* 房子与灯 */
+   rr(560,290,130,110,6,'#152238',C.line,2);
+   ctx.beginPath();ctx.moveTo(548,292);ctx.lineTo(625,240);ctx.lineTo(702,292);ctx.closePath();
+   ctx.fillStyle='#1b2c4a';ctx.fill();ctx.strokeStyle=C.line;ctx.stroke();
+   const lamp=.75+.25*Math.sin(t*3);
+   ctx.save();ctx.globalAlpha=.25*lamp;dot(625,340,34,C.gold);ctx.restore();
+   rr(605,320,40,40,5,C.gold,null);
+   T('电灯',625,430,15,C.blue,'center');
+   /* 电线杆 + 电线（远处电厂） */
+   ctx.strokeStyle='#33507f';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(480,400);ctx.lineTo(480,270);ctx.moveTo(455,285);ctx.lineTo(505,285);ctx.stroke();
+   ctx.strokeStyle='rgba(91,157,255,.5)';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(480,285);ctx.quadraticCurveTo(540,300,585,318);ctx.stroke();
+   flowArrow(480,285,585,318,C.blue,t,2);
+   T('电',530,278,14,C.blue,'center','700');
+   /* 汽车 */
+   const cx=120+((t*70)%300);
+   ctx.save();ctx.translate(cx,380);
+   rr(-52,-26,104,26,9,C.cyan,null);rr(-32,-44,60,22,8,'#2a9d94',null);
+   dot(-28,2,11,'#0a1424');dot(28,2,11,'#0a1424');
+   ctx.strokeStyle=C.cyan;ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(-28,2,11,0,7);ctx.stroke();ctx.beginPath();ctx.arc(28,2,11,0,7);ctx.stroke();
+   ctx.restore();
+   T('汽油 → 汽车',cx,330,14,C.green,'center');
+   /* 奔跑的人 */
+   const px=430+18*Math.sin(t*1.2),ph=t*9;
+   ctx.save();ctx.translate(px,368);
+   ctx.strokeStyle=C.orange;ctx.lineWidth=4;ctx.lineCap='round';
+   dot(0,-38,9,C.orange);
+   ctx.beginPath();ctx.moveTo(0,-29);ctx.lineTo(0,-6);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(12*Math.sin(ph),16);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(-12*Math.sin(ph),16);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(11*Math.sin(ph+Math.PI),-10);ctx.stroke();
+   ctx.restore();
+   T('食物 → 人',px,430,14,C.green,'center');
+   /* 太阳到万物的虚线 */
+   ctx.save();ctx.globalAlpha=.4;
+   flowArrow(150,120,300,330,C.gold,t,1.5);
+   flowArrow(160,100,560,250,C.gold,t,1.5);
+   ctx.restore();
+   T('几乎一切能量，追到底是太阳',W/2,60,17,C.text,'center','700');
+ }
+},
+/* 1 ─ 第 2 站 · 分类 */{
+ t:'能量有哪些「形态」？',
+ brief:'先点一个事物，再给它选一种能量。<em>六个全部分对</em>就过关。',
+ ctrls:()=>`<div class="grid3">
+  <button data-act="item" data-i="0">奔驰的汽车</button>
+  <button data-act="item" data-i="1">拉开的弹弓</button>
+  <button data-act="item" data-i="2">冒热气的汤</button>
+  <button data-act="item" data-i="3">闪电</button>
+  <button data-act="item" data-i="4">一碗米饭</button>
+  <button data-act="item" data-i="5">阳光</button></div>
+ <div class="grid3">
+  <button data-act="cat" data-k="动">动能</button>
+  <button data-act="cat" data-k="势">势能</button>
+  <button data-act="cat" data-k="热">热能</button>
+  <button data-act="cat" data-k="电">电能</button>
+  <button data-act="cat" data-k="化">化学能</button>
+  <button data-act="cat" data-k="光">光能</button></div>`,
+ reset:()=>{S.sel=-1;S.done=[false,false,false,false,false,false];},
+ draw:(dt,t)=>{bg();
+   const n=S.done.filter(Boolean).length;
+   T('已分类 '+n+' / 6',W-24,36,15,n===6?C.green:C.muted,'right','700');
+   const i=S.sel;
+   if(i<0){T('先点左边的一个事物',W/2,H/2,22,C.muted,'center');return;}
+   const cx=W/2,cy=250;
+   if(i===0){ /* 汽车 */
+     const off=(t*90)%60;
+     ctx.save();ctx.translate(cx,cy);
+     rr(-90,-40,180,42,14,C.cyan,null);rr(-55,-72,104,36,12,'#2a9d94',null);
+     dot(-48,6,19,'#0a1424');dot(48,6,19,'#0a1424');
+     ctx.strokeStyle=C.cyan;ctx.lineWidth=3;
+     ctx.beginPath();ctx.arc(-48,6,19,0,7);ctx.stroke();ctx.beginPath();ctx.arc(48,6,19,0,7);ctx.stroke();
+     ctx.restore();
+     ctx.strokeStyle='rgba(55,226,213,.5)';ctx.lineWidth=3;
+     for(let k=0;k<3;k++){const y=cy-50+k*30;
+       ctx.beginPath();ctx.moveTo(cx-150-off,y);ctx.lineTo(cx-115-off,y);ctx.stroke();}
+   }else if(i===1){ /* 弹弓 */
+     const tr=2*Math.sin(t*14);
+     ctx.save();ctx.translate(cx,cy);
+     ctx.strokeStyle='#8fa3c8';ctx.lineWidth=9;ctx.lineCap='round';
+     ctx.beginPath();ctx.moveTo(0,90);ctx.lineTo(0,20);ctx.stroke();
+     ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(-48,-60);ctx.stroke();
+     ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(48,-60);ctx.stroke();
+     ctx.strokeStyle=C.purple;ctx.lineWidth=4;
+     ctx.beginPath();ctx.moveTo(-48,-60);ctx.lineTo(0+tr,-10);ctx.lineTo(48,-60);ctx.stroke();
+     dot(tr,-10,10,C.gold);
+     ctx.restore();
+     T('橡皮筋被拉长 · 绷住了劲',cx,cy+130,16,C.purple,'center');
+   }else if(i===2){ /* 热汤 */
+     ctx.save();ctx.translate(cx,cy+30);
+     rr(-80,-20,160,50,20,'#1b2c4a',C.line,2);
+     ctx.fillStyle=C.orange;ctx.beginPath();ctx.ellipse(0,-20,72,14,0,0,7);ctx.fill();
+     ctx.restore();
+     ctx.strokeStyle='rgba(255,159,67,.6)';ctx.lineWidth=3;
+     for(let k=0;k<3;k++){const sx=cx-40+k*40;
+       ctx.beginPath();
+       for(let y=0;y<=70;y+=6){const yy=cy-10-y,xx=sx+8*Math.sin(t*3+y*.12+k);
+         y===0?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy);}
+       ctx.stroke();}
+     T('分子在剧烈运动',cx,cy+130,16,C.orange,'center');
+   }else if(i===3){ /* 闪电 */
+     rr(cx-110,cy-130,220,54,26,'#22334f',null);
+     const fl=Math.max(0,Math.sin(t*5));
+     ctx.save();ctx.globalAlpha=.25+.75*fl;
+     ctx.fillStyle=C.blue;
+     ctx.beginPath();ctx.moveTo(cx+14,cy-80);ctx.lineTo(cx-34,cy+16);ctx.lineTo(cx-2,cy+16);
+     ctx.lineTo(cx-20,cy+96);ctx.lineTo(cx+40,cy-6);ctx.lineTo(cx+6,cy-6);ctx.closePath();ctx.fill();
+     ctx.restore();
+     T('电荷的剧烈放电',cx,cy+140,16,C.blue,'center');
+   }else if(i===4){ /* 米饭 */
+     ctx.save();ctx.translate(cx,cy+20);
+     ctx.fillStyle='#e9f1ff';ctx.beginPath();ctx.ellipse(0,-26,64,30,0,Math.PI,0);ctx.fill();
+     rr(-78,-26,156,52,22,'#1b2c4a',C.line,2);
+     ctx.restore();
+     ctx.save();ctx.globalAlpha=.2+.1*Math.sin(t*3);dot(cx,cy-10,90,C.green);ctx.restore();
+     T('能量藏在食物里',cx,cy+130,16,C.green,'center');
+   }else{ /* 阳光 */
+     ctx.save();ctx.translate(cx,cy);
+     ctx.globalAlpha=.2;dot(0,0,110,C.gold);ctx.globalAlpha=1;dot(0,0,60,C.gold);
+     ctx.strokeStyle=C.gold;ctx.lineWidth=4;
+     for(let k=0;k<12;k++){const a=k*Math.PI/6+t*.5;
+       ctx.beginPath();ctx.moveTo(76*Math.cos(a),76*Math.sin(a));ctx.lineTo(98*Math.cos(a),98*Math.sin(a));ctx.stroke();}
+     ctx.restore();
+   }
+   T(['奔驰的汽车','拉开的弹弓','冒热气的汤','闪电','一碗米饭','阳光'][i],cx,60,22,C.text,'center','700');
+   if(S.done[i])T('已分对 ✓',cx,H-30,16,C.green,'center','700');
+   else T('它属于哪种能量？在左边选',cx,H-30,16,C.muted,'center');
+ }
+},
+/* 2 ─ 第 3 站 · 转换 */{
+ t:'能量会「变身」',
+ brief:'点一个装置，看能量<em>从什么变成什么</em>。六个都看一遍。',
+ ctrls:()=>`<div class="grid3">
+  <button data-act="dev" data-i="0">太阳能板</button>
+  <button data-act="dev" data-i="1">电风扇</button>
+  <button data-act="dev" data-i="2">燃气灶</button>
+  <button data-act="dev" data-i="3">水力发电</button>
+  <button data-act="dev" data-i="4">光合作用</button>
+  <button data-act="dev" data-i="5">搓手取暖</button></div>`,
+ reset:()=>{S.dev=-1;S.seen=[false,false,false,false,false,false];},
+ draw:(dt,t)=>{bg();
+   const n=S.seen.filter(Boolean).length;
+   T('已观察 '+n+' / 6',W-24,36,15,n===6?C.green:C.muted,'right','700');
+   const i=S.dev;
+   if(i<0){T('点左边的一个装置',W/2,H/2,22,C.muted,'center');return;}
+   const D=[['光','电'],['电','动'],['化','热'],['动','电'],['光','化'],['动','热']][i];
+   const cy=240;
+   flowArrow(50,cy,240,cy,EC[D[0]],t,4);
+   flowArrow(520,cy,710,cy,EC[D[1]],t,4);
+   T(EN[D[0]],145,cy-24,19,EC[D[0]],'center','700');
+   T(EN[D[1]],615,cy-24,19,EC[D[1]],'center','700');
+   const cx=380;
+   if(i===0){ /* 太阳能板 */
+     ctx.save();ctx.translate(cx,cy);
+     rr(-90,-60,180,120,8,'#14304f',C.blue,2);
+     ctx.strokeStyle='rgba(91,157,255,.55)';ctx.lineWidth=1.5;
+     for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(-90+k*45,-60);ctx.lineTo(-90+k*45,60);ctx.stroke();}
+     for(let k=1;k<3;k++){ctx.beginPath();ctx.moveTo(-90,-60+k*40);ctx.lineTo(90,-60+k*40);ctx.stroke();}
+     ctx.restore();
+     T('太阳能板',cx,cy+100,16,C.muted,'center');
+   }else if(i===1){ /* 电风扇 */
+     ctx.save();ctx.translate(cx,cy);
+     ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=2;
+     ctx.beginPath();ctx.arc(0,0,84,0,7);ctx.stroke();
+     ctx.save();ctx.rotate(t*7);
+     ctx.fillStyle=C.cyan;
+     for(let k=0;k<3;k++){ctx.save();ctx.rotate(k*2*Math.PI/3);
+       ctx.beginPath();ctx.ellipse(0,-46,20,42,0,0,7);ctx.fill();ctx.restore();}
+     ctx.restore();
+     dot(0,0,14,'#1b2c4a');ctx.strokeStyle=C.cyan;ctx.lineWidth=2;
+     ctx.beginPath();ctx.arc(0,0,14,0,7);ctx.stroke();
+     ctx.restore();
+     T('电风扇',cx,cy+110,16,C.muted,'center');
+   }else if(i===2){ /* 燃气灶 */
+     rr(cx-90,cy+30,180,26,8,'#22334f',C.line,2);
+     for(let k=0;k<5;k++){const fx=cx-56+k*28,fh=34+10*Math.sin(t*9+k*1.7);
+       ctx.fillStyle=k%2?C.orange:C.gold;
+       ctx.beginPath();ctx.moveTo(fx-9,cy+30);
+       ctx.quadraticCurveTo(fx-11,cy+30-fh*.55,fx,cy+30-fh);
+       ctx.quadraticCurveTo(fx+11,cy+30-fh*.55,fx+9,cy+30);ctx.closePath();ctx.fill();}
+     rr(cx-64,cy-58,128,44,10,'#1b2c4a',C.line,2);
+     T('锅',cx,cy-30,15,C.muted,'center');
+     T('燃气灶',cx,cy+92,16,C.muted,'center');
+   }else if(i===3){ /* 水力发电 */
+     ctx.save();ctx.strokeStyle='rgba(91,157,255,.6)';ctx.lineWidth=4;
+     ctx.setLineDash([16,12]);ctx.lineDashOffset=-t*90;
+     ctx.beginPath();ctx.moveTo(cx-120,cy-70);ctx.quadraticCurveTo(cx-60,cy-70,cx-30,cy-10);ctx.stroke();
+     ctx.restore();
+     ctx.save();ctx.translate(cx+10,cy+20);ctx.rotate(t*4);
+     ctx.strokeStyle=C.cyan;ctx.lineWidth=5;
+     for(let k=0;k<6;k++){ctx.save();ctx.rotate(k*Math.PI/3);
+       ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-52);ctx.stroke();
+       rr(-10,-64,20,16,4,C.cyan,null);ctx.restore();}
+     ctx.restore();
+     dot(cx+10,cy+20,9,'#1b2c4a');
+     rr(cx+80,cy-10,64,64,10,'#1b2c4a',C.blue,2);
+     T('G',cx+112,cy+32,26,C.blue,'center','700');
+     T('水流推动水轮机 → 发电机',cx,cy+120,16,C.muted,'center');
+   }else if(i===4){ /* 光合作用 */
+     ctx.save();ctx.translate(cx,cy);
+     ctx.fillStyle=C.green;
+     ctx.beginPath();ctx.moveTo(0,80);
+     ctx.quadraticCurveTo(-95,20,-60,-70);ctx.quadraticCurveTo(-10,-95,0,-70);
+     ctx.quadraticCurveTo(10,-95,60,-70);ctx.quadraticCurveTo(95,20,0,80);ctx.fill();
+     ctx.strokeStyle='#0d1628';ctx.lineWidth=3;
+     ctx.beginPath();ctx.moveTo(0,74);ctx.lineTo(0,-64);ctx.stroke();
+     ctx.restore();
+     T('叶：把光存进糖里',cx,cy+120,16,C.muted,'center');
+   }else{ /* 搓手 */
+     const o=16*Math.sin(t*8);
+     ctx.save();ctx.translate(cx,cy);
+     rr(-70+o,-26,90,52,20,'#d9a066',null);
+     rr(-20-o,-26,90,52,20,'#c98f56',null);
+     ctx.strokeStyle='rgba(255,159,67,.65)';ctx.lineWidth=3;
+     for(let k=0;k<3;k++){const sx=-30+k*30;
+       ctx.beginPath();
+       for(let y=0;y<=44;y+=6){const yy=-44-y,xx=sx+7*Math.sin(t*4+y*.16+k);
+         y===0?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy);}
+       ctx.stroke();}
+     ctx.restore();
+     T('摩擦：运动变热',cx,cy+100,16,C.muted,'center');
+   }
+ }
+},
+/* 3 ─ 第 4 站 · 守恒 */{
+ t:'能量不会消失，只会变身',
+ brief:'让摆锤摆起来，盯着右边三根能量条。<em>打开摩擦</em>，摆会停——能量去哪了？',
+ ctrls:()=>`<div class="row">
+  <button class="primary" data-act="swing">释放摆锤</button>
+  <button data-act="fric" id="fricBtn">摩擦：关</button>
+  <button data-act="pendreset">重置</button></div>
+ <div class="part"><b>盯住「总计」</b><span>势能 + 动能 + 热能，加起来变了吗？</span></div>`,
+ reset:()=>{S.th=1.05;S.w=0;S.run=false;S.fr=false;S.heat=0;S.PE=null;S.KE=null;
+   S.E0=9.8*2*(1-Math.cos(1.05));},
+ tick:(dt)=>{
+   if(!S.run)return;
+   const g=9.8,L=2,m=1;
+   const n=4,h=dt/n;
+   for(let k=0;k<n;k++){
+     const a=-(g/L)*Math.sin(S.th)-(S.fr?0.5:0)*S.w;
+     S.w+=a*h;S.th+=S.w*h;
+   }
+   const PE=m*g*L*(1-Math.cos(S.th)),KE=.5*m*Math.pow(L*S.w,2);
+   S.PE=PE;S.KE=KE;
+   S.heat=S.fr?Math.max(0,S.E0-PE-KE):0;
+ },
+ draw:(dt,t)=>{bg();
+   const g=9.8,L=2,m=1;
+   if(S.E0==null)S.E0=m*g*L*(1-Math.cos(1.05));
+   const PE=S.PE!=null?S.PE:m*g*L*(1-Math.cos(S.th));
+   const KE=S.KE!=null?S.KE:.5*m*Math.pow(L*S.w,2);
+   const px=270,py=70,sc=140;
+   const bx=px+sc*L*Math.sin(S.th),by=py+sc*L*Math.cos(S.th);
+   /* 支架与轨迹 */
+   rr(px-70,py-16,140,12,6,'#22334f',null);
+   ctx.save();ctx.strokeStyle='rgba(148,168,204,.25)';ctx.lineWidth=1.5;ctx.setLineDash([6,8]);
+   ctx.beginPath();ctx.arc(px,py,sc*L,Math.PI/2-1.05,Math.PI/2+1.05);ctx.stroke();ctx.restore();
+   ctx.strokeStyle='#8fa3c8';ctx.lineWidth=4;
+   ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(bx,by);ctx.stroke();
+   dot(px,py,7,'#8fa3c8');
+   ctx.save();ctx.globalAlpha=.2;dot(bx,by,34,C.cyan);ctx.restore();
+   dot(bx,by,22,C.cyan);
+   T('摆锤',bx,by+6,13,'#08101f','center','700');
+   /* 能量条 */
+   const x0=560,bw=170;
+   const bars=[['势能',PE,C.purple],['动能',KE,C.cyan],['热能',S.heat||0,C.red]];
+   bars.forEach((b,i)=>{const y=110+i*76;
+     T(b[0],x0,y-8,15,b[2],'left','700');
+     rr(x0,y,bw,18,9,'#101c31',C.line,1);
+     const w=Math.max(0,Math.min(1,b[1]/S.E0))*bw;
+     if(w>2)rr(x0,y,w,18,9,b[2],null);
+     T(b[1].toFixed(1)+' J',x0+bw,y-8,14,C.muted,'right');
+   });
+   const tot=PE+KE+(S.heat||0);
+   T('总计',x0,352,16,C.text,'left','700');
+   T(tot.toFixed(1)+' J',x0+bw,352,18,C.gold,'right','700');
+   T(S.fr?'摩擦把机械能变成了热':'没有摩擦：势能与动能来回换',x0,384,13,C.muted);
+   if(!S.run)T('点「释放摆锤」',270,H-28,16,C.muted,'center');
+ }
+},
+/* 4 ─ 第 5 站 · 能量与功率 */{
+ t:'能量 ≠ 功率',
+ brief:'同一个人爬上同一层楼，做的功一样多。<em>走上去和跑上去</em>，差别在哪？',
+ ctrls:()=>`<div class="row">
+  <button class="primary" data-act="climb" data-m="walk">走上去 · 30 s</button>
+  <button data-act="climb" data-m="run">跑上去 · 5 s</button></div>
+ <div class="row"><button data-act="climbreset">重置对比</button></div>
+ <div class="part"><b>功 W = mgh</b><span>50 kg × 10 N/kg × 3 m = 1500 J</span></div>`,
+ reset:()=>{S.mode=null;S.prog=0;S.simT=0;S.running=false;S.res={};},
+ tick:(dt)=>{
+   if(!S.running)return;
+   const dur=S.mode==='walk'?30:5;
+   S.simT+=dt*5;                       /* 演示加速 5 倍 */
+   S.prog=Math.min(1,S.simT/dur);
+   if(S.prog>=1){S.running=false;S.res[S.mode]=dur;
+     const P=1500/dur;
+     fb(S.mode==='walk'?'走完 30 s：P = 1500 ÷ 30 = 50 W。再试试跑上去。'
+       :'同样 1500 J，只用 5 s：P = 300 W —— 功率是走的 6 倍！',
+       S.res.walk&&S.res.run?'good':'');
+   }
+ },
+ draw:(dt,t)=>{bg();
+   T('演示加速 5 倍',W-24,36,13,C.muted,'right');
+   /* 楼梯：10 级，从 (120,420) 到 (520,140) */
+   ctx.strokeStyle=C.line;ctx.lineWidth=3;ctx.beginPath();
+   let sx=120,sy=420;ctx.moveTo(sx,sy);
+   for(let k=0;k<10;k++){ctx.lineTo(sx,sy-28);ctx.lineTo(sx+40,sy-28);sx+=40;sy-=28;}
+   ctx.stroke();
+   T('3 m',548,290,16,C.muted,'left');
+   arrow(540,420,540,146,C.muted,1.5,7);
+   /* 人 */
+   const p=S.prog||0,fx=110+p*380,fy=420-p*280;
+   const ph=S.running?S.simT*6:.7;
+   ctx.save();ctx.translate(fx+14,fy-40);
+   ctx.strokeStyle=C.cyan;ctx.lineWidth=4;ctx.lineCap='round';
+   dot(0,-34,9,C.cyan);
+   ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(0,-2);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(11*Math.sin(ph),20);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(-11*Math.sin(ph),20);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(10*Math.sin(ph+Math.PI),-6);ctx.stroke();
+   ctx.restore();
+   /* 计时牌 */
+   plate(24,24,220,86);
+   T('用时（真实）',36,50,13,C.muted);
+   T((S.simT||0).toFixed(1)+' s',36,88,28,C.text,'left','700');
+   T('做功 W = 1500 J（都一样）',24,140,15,C.gold);
+   /* 功率对比条 */
+   const x0=600;
+   T('功率 P = W ÷ t',x0+70,80,16,C.text,'center','700');
+   const items=[['走',S.res.walk,C.blue],['跑',S.res.run,C.orange]];
+   items.forEach((it,i)=>{const bx=x0+i*80;
+     rr(bx,120,50,240,8,'#101c31',C.line,1);
+     if(it[1]){const P=1500/it[1],h=P/300*240;
+       rr(bx,360-h,50,h,8,it[2],null);
+       T(P+' W',bx+25,352-h,16,it[2],'center','700');}
+     T(it[0],bx+25,388,16,C.muted,'center');
+   });
+   if(!S.res.walk||!S.res.run)T('两种都试一次，比比功率',x0+70,430,13,C.muted,'center');
+ }
+},
+/* 5 ─ 第 6 站 · 化石能源 */{
+ t:'煤：被封存的远古阳光',
+ brief:'拖动时间滑块，看森林怎么变成煤。<em>想一想</em>：为什么说它「不可再生」？',
+ ctrls:()=>`<div class="sline"><span>时间快进</span><b id="geov">0 亿年</b></div>
+ <input type="range" id="geo" min="0" max="30000" step="100" value="0">
+ <div class="part"><b>烧煤 = 释放远古阳光</b><span>形成要几亿年，烧掉只要几百年</span></div>`,
+ reset:()=>{S.time=0;},
+ draw:(dt,t)=>{bg();
+   const p=(S.time||0)/30000;
+   /* 天空与太阳 */
+   ctx.save();ctx.globalAlpha=.9;dot(90,70,30,C.gold);ctx.restore();
+   if(p<.4){ctx.save();ctx.globalAlpha=.5*(1-p/.4);
+     flowArrow(120,90,300,180,C.gold,t,2);ctx.restore();}
+   const gy=210;
+   /* 地表森林（随时间被埋） */
+   if(p<.55){
+     ctx.save();ctx.globalAlpha=1-p/.55;
+     for(let k=0;k<6;k++){const tx=140+k*95,th=54+12*Math.sin(k*2.3);
+       ctx.strokeStyle='#5d8a4a';ctx.lineWidth=6;
+       ctx.beginPath();ctx.moveTo(tx,gy);ctx.lineTo(tx,gy-th);ctx.stroke();
+       ctx.fillStyle=C.green;
+       ctx.beginPath();ctx.moveTo(tx-26,gy-th+8);ctx.lineTo(tx,gy-th-30);ctx.lineTo(tx+26,gy-th+8);ctx.closePath();ctx.fill();}
+     ctx.restore();
+     if(p<.1)T('石炭纪 · 茂密的远古森林',W/2,190,16,C.green,'center','700');
+   }
+   /* 地下 */
+   rr(30,gy,700,240,0,'#131b2b',null);
+   /* 沉积层 */
+   const nl=Math.floor(p*8);
+   for(let k=0;k<nl;k++){
+     ctx.fillStyle=k%2?'#2a2417':'#332b1c';
+     ctx.fillRect(30,gy+k*26,700,26);
+   }
+   /* 煤层：随时间下沉、变厚、变黑 */
+   if(p>.18){
+     const cy=gy+Math.min(200,p*230),th=8+p*20;
+     ctx.fillStyle='#05070c';ctx.fillRect(30,cy,700,th);
+     ctx.strokeStyle='rgba(255,209,102,.4)';ctx.lineWidth=1.5;
+     ctx.strokeRect(30,cy,700,th);
+     T('煤层',70,cy+th/2+5,15,C.gold,'left','700');
+     if(p>.85){
+       T('高温高压 · 植物变成了煤',W/2,cy-16,16,C.gold,'center','700');
+       ctx.save();ctx.globalAlpha=.5+.2*Math.sin(t*2);
+       T('几亿年前的阳光，被封存在这里',W/2,cy-44,15,C.text,'center');
+       ctx.restore();
+     }else{
+       T('泥沙一层层埋下来 · 高温高压',W/2,cy-16,15,C.muted,'center');
+     }
+   }
+   ctx.strokeStyle=C.line;ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(30,gy);ctx.lineTo(730,gy);ctx.stroke();
+   /* 时间标 */
+   plate(W-224,24,200,66);
+   T('已过去',W-212,50,13,C.muted);
+   T(((S.time||0)/10000).toFixed(1)+' 亿年',W-212,80,24,C.text,'left','700');
+   T('石油和天然气：远古海洋生物，同样被封存',W/2,H-20,14,C.muted,'center');
+ }
+},
+/* 6 ─ 第 7 站 · 火电厂 */{
+ t:'火电厂：烧开水，做出电',
+ brief:'点「点火」，跟着能量走一遍。<em>点画面里的设备</em>，看每一步的变身。',
+ ctrls:()=>`<div class="row">
+  <button class="primary" data-act="ignite">点火</button>
+  <button data-act="stopfire">停机</button></div>
+ <div class="part"><b>效率约 40%</b><span>化学能只有约四成变成电，其余变成废热</span></div>`,
+ reset:()=>{S.on=false;},
+ click:(x,y)=>{
+   const zones=[[60,150,190,330,'锅炉：煤燃烧，化学能 → 热能，把水烧成高压蒸汽。'],
+     [250,150,380,330,'汽轮机：蒸汽冲击叶片高速旋转，热能 → 动能。'],
+     [400,150,530,330,'发电机：转子在磁场里旋转，动能 → 电能。'],
+     [560,120,730,360,'电网：电能沿电线送到千家万户。']];
+   for(const z of zones)if(x>=z[0]&&x<=z[2]&&y>=z[1]&&y<=z[3]){fb(z[4]);return;}
+ },
+ draw:(dt,t)=>{bg();
+   const on=S.on;
+   T(on?'机组运行中':'机组停机',W-24,36,15,on?C.green:C.muted,'right','700');
+   /* 锅炉 */
+   rr(70,170,120,160,10,'#1b2c4a',C.line,2);
+   T('锅炉',130,160,16,C.text,'center','700');
+   if(on){for(let k=0;k<4;k++){const fx=95+k*24,fh=26+8*Math.sin(t*9+k*1.7);
+     ctx.fillStyle=k%2?C.orange:C.gold;
+     ctx.beginPath();ctx.moveTo(fx-8,318);
+     ctx.quadraticCurveTo(fx-10,318-fh*.55,fx,318-fh);
+     ctx.quadraticCurveTo(fx+10,318-fh*.55,fx+8,318);ctx.closePath();ctx.fill();}}
+   T('煤',130,352,14,C.green,'center');
+   T('化学能 → 热能',130,384,14,C.muted,'center');
+   /* 蒸汽管道 */
+   ctx.strokeStyle='#33507f';ctx.lineWidth=10;
+   ctx.beginPath();ctx.moveTo(190,220);ctx.lineTo(280,220);ctx.stroke();
+   if(on){ctx.fillStyle='rgba(233,241,255,.85)';
+     for(let k=0;k<4;k++){const x=190+((t*80+k*24)%90);
+       ctx.beginPath();ctx.arc(x,220,4.5,0,7);ctx.fill();}}
+   T('高压蒸汽',235,196,13,C.muted,'center');
+   /* 汽轮机 */
+   ctx.save();ctx.translate(315,250);
+   ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(0,0,58,0,7);ctx.stroke();
+   ctx.save();ctx.rotate(on?t*6:0);
+   ctx.strokeStyle=C.cyan;ctx.lineWidth=5;
+   for(let k=0;k<6;k++){ctx.save();ctx.rotate(k*Math.PI/3);
+     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-44);ctx.stroke();
+     rr(-8,-54,16,13,4,C.cyan,null);ctx.restore();}
+   ctx.restore();dot(0,0,8,'#1b2c4a');ctx.restore();
+   T('汽轮机',315,160,16,C.text,'center','700');
+   T('热能 → 动能',315,384,14,C.muted,'center');
+   /* 传动轴 */
+   ctx.strokeStyle='#33507f';ctx.lineWidth=6;
+   ctx.beginPath();ctx.moveTo(373,250);ctx.lineTo(420,250);ctx.stroke();
+   /* 发电机 */
+   rr(420,200,100,100,12,'#1b2c4a',C.blue,2);
+   T('G',470,266,36,on?C.blue:'#3a557f','center','700');
+   T('发电机',470,160,16,C.text,'center','700');
+   T('动能 → 电能',470,384,14,C.muted,'center');
+   /* 输电线 → 城市 */
+   ctx.strokeStyle='#33507f';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(545,205);ctx.lineTo(590,175);ctx.stroke();
+   if(on)flowArrow(522,215,600,180,C.blue,t,2.5);
+   const wins=[[612,220],[640,220],[612,250],[640,250],[676,200],[704,200],[676,230],[704,230],[676,260],[704,260]];
+   rr(600,200,56,130,4,'#152238',C.line,2);
+   rr(664,180,56,150,4,'#152238',C.line,2);
+   wins.forEach((w,i)=>{ctx.fillStyle=on?C.gold:'#22334f';
+     ctx.globalAlpha=on?(.6+.4*Math.sin(t*2+i)):1;
+     ctx.fillRect(w[0],w[1],14,16);ctx.globalAlpha=1;});
+   T('城市',662,352,14,C.blue,'center');
+   /* 废热 */
+   if(on){ctx.save();ctx.globalAlpha=.75;
+     arrow(130,150,130,96,C.red,3,8);
+     arrow(315,150,315,96,C.red,3,8);
+     T('废热 ≈ 60%',222,84,14,C.red,'center','700');
+     ctx.restore();}
+   T('点设备看每一步',W/2,H-20,14,C.muted,'center');
+ }
+},
+/* 7 ─ 第 8 站 · 发动机 */{
+ t:'四冲程发动机：动力的心脏',
+ brief:'汽车发动机每两转完成四步。<em>只有一步在出力</em>——是哪一步？',
+ ctrls:()=>`<div class="row">
+  <button class="primary" data-act="engtoggle" id="engBtn">连续运转</button>
+  <button data-act="engstep">单步 ▶</button>
+  <button data-act="engreset">重置</button></div>
+ <div class="sline"><span>转速（演示）</span><b id="rpmv">90 rpm</b></div>
+ <input type="range" id="rpm" min="30" max="300" step="10" value="90">`,
+ reset:()=>{S.a=0;S.run=false;S.rpm=90;S.target=null;S.last=-1;},
+ tick:(dt)=>{
+   if(S.target!=null){
+     S.a+=240*dt;
+     if(S.a>=S.target){S.a=S.target%720;S.target=null;}
+   }else if(S.run){S.a=(S.a+S.rpm*6*dt)%720;}
+   const st=Math.floor(S.a/180)%4;
+   if(st!==S.last){S.last=st;
+     fb(['进气：进气门开，活塞下行，吸入汽油和空气的混合气。',
+         '压缩：两门全关，活塞上行，混合气被压紧、温度升高。',
+         '做功：火花塞点火！燃气膨胀推动活塞下行——唯一输出动力的一步。',
+         '排气：排气门开，活塞上行，把废气推出去。'][st],st===2?'good':'');}
+ },
+ draw:(dt,t)=>{bg();
+   const a=S.a||0,ar=a*Math.PI/180,st=Math.floor(a/180)%4;
+   const names=['进气','压缩','做功','排气'],cols=[C.blue,C.purple,C.orange,C.muted];
+   /* 冲程指示 */
+   for(let k=0;k<4;k++){const x=470+k*70;
+     rr(x,30,60,34,8,k===st?cols[k]:'#101c31',k===st?cols[k]:C.line,1.5);
+     T(names[k],x+30,52,15,k===st?'#08101f':C.muted,'center','700');}
+   T('曲轴转角 '+Math.round(a)+'° / 720°',470,92,13,C.muted);
+   /* 气缸几何 */
+   const cx=300,crankY=372,r=52,l=150;
+   const pinY=crankY-(r*Math.cos(ar)+Math.sqrt(l*l-r*r*Math.sin(ar)*Math.sin(ar)));
+   const pTop=pinY-34,top=104;
+   /* 气体 */
+   let gas,gasA;
+   if(st===0){gas=C.blue;gasA=.18;}
+   else if(st===1){gas=C.blue;gasA=.18+.3*((a-180)/180);}
+   else if(st===2){gas=C.orange;gasA=.55*(1-(a-360)/180)+.12;}
+   else{gas='#8fa3c8';gasA=.22;}
+   ctx.save();ctx.globalAlpha=gasA;ctx.fillStyle=gas;
+   ctx.fillRect(cx-66,top,132,Math.max(2,pTop-top));ctx.restore();
+   /* 缸壁 */
+   ctx.strokeStyle='#8fa3c8';ctx.lineWidth=6;
+   ctx.beginPath();ctx.moveTo(cx-70,top-6);ctx.lineTo(cx-70,320);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx+70,top-6);ctx.lineTo(cx+70,320);ctx.stroke();
+   /* 缸盖 + 气门 + 火花塞 */
+   ctx.strokeStyle='#8fa3c8';ctx.lineWidth=6;
+   ctx.beginPath();ctx.moveTo(cx-70,top-6);ctx.lineTo(cx-46,top-6);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx-14,top-6);ctx.lineTo(cx+14,top-6);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx+46,top-6);ctx.lineTo(cx+70,top-6);ctx.stroke();
+   const inOpen=st===0,exOpen=st===3;
+   ctx.strokeStyle=inOpen?C.blue:'#5c7396';ctx.lineWidth=5;
+   ctx.beginPath();ctx.moveTo(cx-30,top-34+(inOpen?12:0));ctx.lineTo(cx-30,top-6+(inOpen?12:0));ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx-44,top-6+(inOpen?12:0));ctx.lineTo(cx-16,top-6+(inOpen?12:0));ctx.stroke();
+   ctx.strokeStyle=exOpen?C.orange:'#5c7396';
+   ctx.beginPath();ctx.moveTo(cx+30,top-34+(exOpen?12:0));ctx.lineTo(cx+30,top-6+(exOpen?12:0));ctx.stroke();
+   ctx.beginPath();ctx.moveTo(cx+16,top-6+(exOpen?12:0));ctx.lineTo(cx+44,top-6+(exOpen?12:0));ctx.stroke();
+   T('进气',cx-30,top-46,13,inOpen?C.blue:C.muted,'center');
+   T('排气',cx+30,top-46,13,exOpen?C.orange:C.muted,'center');
+   rr(cx-7,top-30,14,24,3,'#22334f','#8fa3c8',1.5);
+   if(st===2&&(a-360)<40){
+     ctx.save();ctx.globalAlpha=.9;
+     ctx.strokeStyle=C.gold;ctx.lineWidth=3;
+     for(let k=0;k<6;k++){const an=k*Math.PI/3+.4;
+       ctx.beginPath();ctx.moveTo(cx+12*Math.cos(an),top+8+12*Math.sin(an));
+       ctx.lineTo(cx+24*Math.cos(an),top+8+24*Math.sin(an));ctx.stroke();}
+     ctx.restore();
+     T('点火！',cx+96,top+16,17,C.gold,'left','700');
+   }
+   /* 进/排气粒子 */
+   if(st===0){ctx.fillStyle=C.blue;
+     for(let k=0;k<4;k++){const pr=((t*1.2+k*.25)%1);
+       dot(cx-64+pr*40,top-20+pr*34,3.5,C.blue);}}
+   if(st===3){ctx.fillStyle='#8fa3c8';
+     for(let k=0;k<4;k++){const pr=((t*1.2+k*.25)%1);
+       dot(cx+24+pr*44,top+14-pr*36,3.5,'#8fa3c8');}}
+   /* 活塞 */
+   rr(cx-64,pTop,128,34,6,'#2a3f63','#8fa3c8',2);
+   /* 连杆 + 曲轴 */
+   const pinX=cx+r*Math.sin(ar),pinYc=crankY-r*Math.cos(ar);
+   ctx.strokeStyle='#8fa3c8';ctx.lineWidth=7;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(cx,pinY);ctx.lineTo(pinX,pinYc);ctx.stroke();
+   ctx.strokeStyle='#33507f';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(cx,crankY,r,0,7);ctx.stroke();
+   dot(cx,crankY,7,'#8fa3c8');dot(pinX,pinYc,8,C.gold);
+   /* 输出箭头 */
+   if(st===2){arrow(cx+110,pTop+10,cx+110,pTop+70,C.orange,7,20);
+     T('输出动力',cx+110,pTop+100,16,C.orange,'center','700');}
+   T(names[st]+'冲程',120,200,26,cols[st],'center','700');
+   T(st===2?'燃气推动活塞 ↓':'活塞带动曲轴旋转',120,232,14,C.muted,'center');
+   T('两转 720° · 只有做功冲程出力',W/2,H-20,14,C.muted,'center');
+ }
+},
+/* 8 ─ 第 9 站 · 电动机与发电机 */{
+ t:'同一台机器，正着用与反着用',
+ brief:'电动机：通电就转。发电机：转动就有电。<em>切换模式</em>，看电流方向反过来。',
+ ctrls:()=>{
+   const m=S.mode||'motor';
+   let h=`<div class="row">
+  <button data-act="mmode" data-m="motor" class="${m==='motor'?'sel':''}">电动机模式</button>
+  <button data-act="mmode" data-m="gen" class="${m==='gen'?'sel':''}">发电机模式</button></div>`;
+   if(m==='gen')h+=`<div class="sline"><span>手摇速度</span><b id="mspdv">${S.spd!=null?S.spd:6}</b></div>
+ <input type="range" id="mspd" min="0" max="10" step="1" value="${S.spd!=null?S.spd:6}">`;
+   h+=`<div class="part"><b>${m==='motor'?'电能 → 动能':'动能 → 电能'}</b><span>${m==='motor'?'通电线圈在磁场里受力转动':'摇得越快，灯越亮'}</span></div>`;
+   return h;},
+ reset:()=>{S.mode='motor';S.ang=0;S.spd=6;},
+ tick:(dt)=>{
+   if(S.mode==='motor')S.ang=(S.ang||0)+4*dt;
+   else S.ang=(S.ang||0)+(S.spd||0)*1.1*dt;
+ },
+ draw:(dt,t)=>{bg();
+   const m=S.mode||'motor',ang=S.ang||0;
+   /* 磁极 */
+   rr(140,150,70,180,10,'#5a2430',C.red,2);T('N',175,250,30,C.red,'center','700');
+   rr(550,150,70,180,10,'#1e3a5c',C.blue,2);T('S',585,250,30,C.blue,'center','700');
+   ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#8fa3c8';ctx.lineWidth=1.5;
+   for(let k=0;k<4;k++){const y=180+k*40;arrow(215,y,545,y,'#8fa3c8',1.5,6);}
+   ctx.restore();
+   /* 线圈（绕竖直轴旋转，宽度随 cos 变化） */
+   const cw=Math.max(10,120*Math.abs(Math.cos(ang)));
+   ctx.save();ctx.translate(380,240);
+   ctx.strokeStyle=C.gold;ctx.lineWidth=6;
+   rr(-cw,-70,cw*2,140,10,null,C.gold,6);
+   ctx.restore();
+   ctx.strokeStyle='#8fa3c8';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(380,150);ctx.lineTo(380,330);ctx.stroke();
+   /* 受力 / 拖动箭头 */
+   if(m==='motor'){
+     const dir=Math.cos(ang)>=0?1:-1;
+     arrow(380-cw-22,240+30*dir,380-cw-22,240-30*dir,C.cyan,5,14);
+     arrow(380+cw+22,240-30*dir,380+cw+22,240+30*dir,C.cyan,5,14);
+     T('磁场对电流有力',380,120,15,C.cyan,'center','700');
+   }else{
+     ctx.save();ctx.translate(380,105);ctx.rotate(ang*2);
+     ctx.strokeStyle=C.cyan;ctx.lineWidth=5;ctx.lineCap='round';
+     ctx.beginPath();ctx.moveTo(-24,0);ctx.lineTo(24,0);ctx.stroke();
+     dot(24,0,7,C.cyan);ctx.restore();
+     T('手摇：外力带动线圈',380,66,15,C.cyan,'center','700');
+   }
+   /* 外电路 */
+   ctx.strokeStyle='#33507f';ctx.lineWidth=4;
+   ctx.beginPath();ctx.moveTo(340,330);ctx.lineTo(340,420);ctx.lineTo(354,420);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(420,330);ctx.lineTo(420,420);ctx.lineTo(406,420);ctx.stroke();
+   if(m==='motor'){
+     /* 电池符号 */
+     ctx.strokeStyle=C.blue;ctx.lineWidth=4;
+     ctx.beginPath();ctx.moveTo(362,404);ctx.lineTo(362,436);ctx.stroke();
+     ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(374,412);ctx.lineTo(374,428);ctx.stroke();
+     ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(386,404);ctx.lineTo(386,436);ctx.stroke();
+     ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(398,412);ctx.lineTo(398,428);ctx.stroke();
+     T('电池',380,462,15,C.blue,'center','700');
+     /* 电流：电池 → 线圈 */
+     const pr=(t*.8)%1;
+     dot(340,420-pr*90,4.5,C.blue);dot(420,330+pr*90,4.5,C.blue);
+     T('电流方向：电池 → 线圈',150,420,14,C.blue,'center');
+   }else{
+     const gl=(S.spd||0)/10;
+     ctx.save();ctx.globalAlpha=.15+.55*gl;dot(380,420,34,C.gold);ctx.restore();
+     dot(380,420,16,gl>0.05?C.gold:'#22334f');
+     ctx.strokeStyle=C.gold;ctx.lineWidth=2;
+     ctx.beginPath();ctx.arc(380,420,16,0,7);ctx.stroke();
+     T('灯泡',380,462,15,C.gold,'center','700');
+     const pr=((t*(.2+gl*1.4))%1);
+     if(S.spd>0){dot(420,420-pr*90,4.5,C.gold);dot(340,330+pr*90,4.5,C.gold);}
+     T('电流方向：线圈 → 灯泡',150,420,14,C.gold,'center');
+     T('亮度 ≈ 转速',600,420,14,C.muted,'center');
+   }
+ }
+},
+/* 9 ─ 第 10 站 · 风能 */{
+ t:'风越大，电越多——多得多',
+ brief:'功率随风速的<em>三次方</em>增长：风速 ×2，功率 ×8。拖滑块验证一下。',
+ ctrls:()=>`<div class="sline"><span>风速</span><b id="windv">8.0 m/s</b></div>
+ <input type="range" id="wind" min="0" max="30" step="0.5" value="8">
+ <div class="part"><b>2 MW 风机</b><span>3 m/s 启动 · 12 m/s 满功率 · 25 m/s 停机保护</span></div>`,
+ reset:()=>{S.v=8;S.ang=0;},
+ tick:(dt)=>{
+   const v=S.v||0,P=windP(v);
+   if(P>0)S.ang=(S.ang||0)+(.5+v*.16)*dt;
+ },
+ draw:(dt,t)=>{bg();
+   const v=S.v||0,P=windP(v);
+   /* 风粒子 */
+   ctx.save();ctx.strokeStyle='rgba(148,168,204,'+(0.1+v/30*.5)+')';ctx.lineWidth=2;
+   for(let k=0;k<8;k++){const y=60+k*46,x=((t*v*14+k*137)%(W+120))-60;
+     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+v*1.6,y);ctx.stroke();}
+   ctx.restore();
+   /* 风机 */
+   const hx=230,hy=180;
+   ctx.strokeStyle='#8fa3c8';ctx.lineWidth=10;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(hx,430);ctx.lineTo(hx,hy);ctx.stroke();
+   ctx.save();ctx.translate(hx,hy);ctx.rotate(S.ang||0);
+   ctx.fillStyle=P>0?C.cyan:'#5c7396';
+   for(let k=0;k<3;k++){ctx.save();ctx.rotate(k*2*Math.PI/3);
+     ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(10,-60,3,-118);
+     ctx.quadraticCurveTo(-6,-60,0,0);ctx.fill();ctx.restore();}
+   ctx.restore();
+   dot(hx,hy,10,'#1b2c4a');
+   ctx.strokeStyle=C.cyan;ctx.lineWidth=2;ctx.beginPath();ctx.arc(hx,hy,10,0,7);ctx.stroke();
+   /* 状态 */
+   let st='发电中',sc=C.green;
+   if(v<3){st='风太小 · 转不起来';sc=C.muted;}
+   else if(v>=25){st='风太大 · 停机保护！';sc=C.red;}
+   else if(v>=12){st='满功率运行';sc=C.gold;}
+   T(st,hx,464,16,sc,'center','700');
+   /* 输出面板 */
+   const x0=470;
+   plate(x0,50,260,120);
+   T('输出功率',x0+16,80,14,C.muted);
+   T(Math.round(P)+' kW',x0+16,124,34,P>0?C.cyan:C.muted,'left','700');
+   T('约可供 '+Math.round(P)+' 户家庭',x0+16,152,14,C.muted);
+   /* 功率条 */
+   rr(x0,190,260,16,8,'#101c31',C.line,1);
+   if(P>0)rr(x0,190,260*P/2000,16,8,C.cyan,null);
+   T('0',x0,226,12,C.muted);T('2000 kW',x0+260,226,12,C.muted,'right');
+   /* 房屋点灯 5×4 */
+   const lit=Math.round(P/2000*20);
+   for(let k=0;k<20;k++){const r=Math.floor(k/5),c=k%5,x=x0+14+c*50,y=262+r*44;
+     const on=k<lit;
+     ctx.fillStyle=on?'#22334f':'#141e33';
+     ctx.fillRect(x,y+12,32,24);
+     ctx.beginPath();ctx.moveTo(x-4,y+12);ctx.lineTo(x+16,y);ctx.lineTo(x+36,y+12);ctx.closePath();
+     ctx.fillStyle=on?'#33507f':'#1a2740';ctx.fill();
+     ctx.fillStyle=on?C.gold:'#0d1628';ctx.fillRect(x+11,y+18,10,10);}
+   T('每格 ≈ 100 户 · 每户按 1 kW 估算',x0+130,462,12,C.muted,'center');
+ }
+},
+/* 10 ─ 第 11 站 · 效率 */{
+ t:'同样的亮，谁更省电？',
+ brief:'两只灯一样亮，电表却差 6 倍多。<em>调亮灯时长</em>，算算一年的账。',
+ ctrls:()=>`<div class="sline"><span>每天亮灯</span><b id="hrsv">4 小时</b></div>
+ <input type="range" id="hrs" min="1" max="12" step="1" value="4">
+ <div class="row"><button data-act="school" id="schBtn">算全校 1000 只灯</button></div>`,
+ reset:()=>{S.h=4;S.school=false;},
+ draw:(dt,t)=>{bg();
+   const h=S.h||4,n=S.school?1000:1;
+   const bulbs=[[210,'白炽灯','60 W',60,.05],[550,'LED 灯','9 W',9,.40]];
+   bulbs.forEach(b=>{const x=b[0];
+     ctx.save();ctx.globalAlpha=.30+.04*Math.sin(t*2);dot(x,150,66,C.gold);ctx.restore();
+     dot(x,150,38,C.gold);
+     rr(x-16,186,32,22,5,'#8fa3c8',null);
+     T(b[1],x,240,19,C.text,'center','700');
+     T(b[2],x,264,15,C.muted,'center');
+     /* 电 → 光 / 热 拆分条 */
+     const bw=200,x0=x-bw/2,y=286;
+     rr(x0,y,bw,16,8,'#101c31',C.line,1);
+     rr(x0,y,bw*b[4],16,8,C.gold,null);
+     ctx.save();ctx.globalAlpha=.8;rr(x0+bw*b[4],y,bw*(1-b[4]),16,8,C.red,null);ctx.restore();
+     T('光 '+Math.round(b[4]*100)+'%',x0,y+36,13,C.gold);
+     T('热 '+Math.round((1-b[4])*100)+'%',x0+bw,y+36,13,C.red,'right');
+   });
+   T('亮度相同',W/2,150,16,C.text,'center','700');
+   /* 年账目 */
+   const yr=w=>w*h*365/1000*n;
+   const inc=yr(60),led=yr(9);
+   const fmt=(x,u)=>(x>=10000?(x/10000).toFixed(1)+' 万':x.toFixed(x<100?1:0))+' '+u;
+   const rows=[['每年用电',fmt(inc,'kWh'),fmt(led,'kWh')],
+     ['每年电费',fmt(inc*.6,'元'),fmt(led*.6,'元')],
+     ['每年 CO₂',fmt(inc*.55,'kg'),fmt(led*.55,'kg')]];
+   const y0=372;
+   T((S.school?'全校 1000 只':'每 1 只')+' · 每天 '+h+' 小时',W/2,346,15,C.cyan,'center','700');
+   rows.forEach((r,i)=>{const y=y0+i*24;
+     T(r[0],120,y,15,C.muted);
+     T(r[1],400,y,15,C.text,'right');
+     T(r[2],620,y,15,C.green,'right');});
+   T('每年省电 '+fmt(inc-led,'kWh')+' · 省电费 '+fmt((inc-led)*.6,'元'),W/2,H-34,16,C.green,'center','700');
+   T('估算口径：电价 0.6 元/kWh · 排放因子 0.55 kg/kWh · 光/热占比为典型近似值',W/2,H-12,12,C.muted,'center');
+ }
+},
+/* 11 ─ 第 12 站 · 能量侦探 */{
+ t:'能量侦探：追一条完整的链',
+ brief:'三个案子，选出正确的能量链。<em>全对</em>，你就掌握了能量的全部「变身」。',
+ ctrls:()=>{
+   const c=CASES[S.idx||0];
+   let h=`<div class="part q"><b>案子 ${ (S.idx||0)+1 } / 3 ：${c.q}</b></div><div class="wide">`;
+   c.opts.forEach((o,i)=>{h+=`<button data-act="ans" data-i="${i}">${'ABC'[i]}. ${o}</button>`;});
+   h+=`</div><div class="row"><button data-act="nextcase" id="nextBtn">下一案 ▶</button></div>`;
+   return h;},
+ reset:()=>{S.idx=0;S.solved=false;},
+ draw:(dt,t)=>{bg();
+   const c=CASES[S.idx||0];
+   T('案子 '+((S.idx||0)+1)+' / 3',W-24,36,15,C.muted,'right','700');
+   T(c.q,W/2,70,24,C.text,'center','700');
+   if(!S.solved){
+     T('?',W/2,270,110,'rgba(255,209,102,.5)','center','700');
+     T('能量从哪进来？中间变了几次？从哪出去？',W/2,380,16,C.muted,'center');
+     return;
+   }
+   const ch=c.chain,n=ch.length;
+   const gap=Math.min(150,620/(n-1)),x0=W/2-gap*(n-1)/2;
+   ch.forEach((e,i)=>{
+     const x=x0+i*gap;
+     if(i<n-1)flowArrow(x+42,240,x+gap-42,240,EC[e.k],t,3);
+     eNode(x,240,e.k,e.label||'',34);
+   });
+   T('✓ 追踪完成',W/2,380,18,C.green,'center','700');
+   T(c.hint,W/2,414,14,C.muted,'center');
+ }
+}
+];
+
+/* 第 10 站风机功率曲线：切入 3 / 额定 12 / 切出 25（m/s），额定 2000 kW */
+function windP(v){
+  if(v<3||v>=25)return 0;
+  if(v>=12)return 2000;
+  return 2000*Math.pow(v/12,3);
+}
+/* 第 12 站案件 */
+const CASES=[
+ {q:'太阳能路灯，晚上发光',
+  opts:['光 → 电 → 化学 → 电 → 光','光 → 热 → 电 → 光','电 → 光 → 化学 → 光'],ok:0,
+  chain:[{k:'光',label:'白天日照'},{k:'电',label:'电池板'},{k:'化',label:'蓄电池'},{k:'电',label:'夜里放电'},{k:'光',label:'灯亮'}],
+  hint:'白天发电存进电池，晚上电池放电点灯。'},
+ {q:'吃完早饭去跑步',
+  opts:['化学 → 光 → 动','光 → 化学 → 动 + 热','热 → 化学 → 动'],ok:1,
+  chain:[{k:'光',label:'阳光种粮'},{k:'化',label:'食物'},{k:'动',label:'动能 + 热能'}],
+  hint:'阳光长出粮食，粮食存化学能，身体把它变成运动和体温。'},
+ {q:'火电驱动高铁飞驰',
+  opts:['化学 → 电 → 热 → 动','热 → 化学 → 电 → 动','化学 → 热 → 动 → 电 → 动'],ok:2,
+  chain:[{k:'化',label:'煤'},{k:'热',label:'锅炉'},{k:'动',label:'汽轮机'},{k:'电',label:'发电机'},{k:'动',label:'高铁电机'}],
+  hint:'烧煤烧水推汽轮机发电，电再驱动高铁的电动机。'}
+];
+
+/* ========================= 页面调度 ========================= */
+const TOTAL=steps.length+2;           /* 封面 + 12 站 + 结束页 */
+const navs=['封面 · 能量的旅行',...steps.map(s=>s.t),'结束 · 能量守恒'];
+const stage=$('stage'),overlay=$('overlay'),toc=$('toc'),blackout=$('blackout');
+let cur=0,stepIdx=0,pageReveals=[];
+function fit(){stage.style.setProperty('--scale',Math.min(innerWidth/1280,innerHeight/720));}
+addEventListener('resize',fit);fit();
+
+navs.forEach((n,i)=>{
+  const d=document.createElement('div');d.className='toc-item';
+  d.innerHTML='<div class="n">'+String(i+1).padStart(2,'0')+'</div><div class="t">'+n+'</div>';
+  d.addEventListener('click',e=>{e.stopPropagation();go(i,{all:true});closeOverlay();});
+  toc.appendChild(d);
+});
+
+function lessonReveals(){
+  const a=[$('lesson').querySelector('.head'),$('brief'),$('lesson').querySelector('.screen')];
+  if($('controls').innerHTML.trim())a.push($('controls'));
+  return a;
+}
+function setReveal(n){
+  stepIdx=Math.max(0,Math.min(pageReveals.length,n));
+  pageReveals.forEach((el,i)=>el.classList.toggle('on',i<stepIdx));
+  let within=0;
+  if(pageReveals.length>1)within=(stepIdx-1)/(pageReveals.length-1);
+  $('bar').style.width=Math.max(0,Math.min(1,(cur+within)/(TOTAL-1)))*100+'%';
+}
+function refreshCtrls(){$('controls').innerHTML=steps[cur-1].ctrls();}
+function go(i,opts){
+  const all=!!(opts&&opts.all);
+  cur=Math.max(0,Math.min(TOTAL-1,i));
+  const cover=document.querySelector('.cover'),lesson=$('lesson'),end=document.querySelector('.end');
+  const onCover=cur===0,onEnd=cur===TOTAL-1,onLesson=!onCover&&!onEnd;
+  cover.classList.toggle('active',onCover);
+  lesson.classList.remove('active');
+  end.classList.remove('active');
+  if(onLesson){
+    const s=steps[cur-1];
+    $('title').textContent=s.t;
+    $('brief').innerHTML=s.brief;
+    $('controls').innerHTML=s.ctrls?s.ctrls():'';
+    S={};fb('');if(s.reset)s.reset();
+    cv.style.cursor=s.click?'pointer':'default';
+    pageReveals=lessonReveals();
+    lesson.classList.add('no-transition');
+    pageReveals.forEach(el=>el.classList.remove('on'));
+    void lesson.offsetWidth;              /* 无动画回到初始态，再整页淡入 */
+    lesson.classList.remove('no-transition');
+    lesson.classList.add('active');
+    setReveal(all?pageReveals.length:1);
+  }else if(onEnd){
+    pageReveals=[end.querySelector('.big'),end.querySelector('.cn'),end.querySelector('.meta')];
+    end.classList.add('no-transition');
+    pageReveals.forEach(el=>el.classList.remove('on'));
+    void end.offsetWidth;
+    end.classList.remove('no-transition');
+    end.classList.add('active');
+    setReveal(all?pageReveals.length:1);
+  }else{
+    pageReveals=[];setReveal(0);
+  }
+  $('pager').innerHTML='<b>'+String(cur+1).padStart(2,'0')+'</b> / '+TOTAL;
+  $('btnPrev').disabled=cur===0;
+  $('btnNext').disabled=cur===TOTAL-1;
+  Array.from(toc.children).forEach((c,j)=>c.classList.toggle('cur',j===cur));
+}
+const blocked=()=>blackout.classList.contains('show')||overlay.classList.contains('show');
+const next=()=>{
+  if(blocked())return;
+  if(stepIdx<pageReveals.length)setReveal(stepIdx+1);
+  else if(cur<TOTAL-1)go(cur+1);
+};
+const prev=()=>{if(!blocked()&&cur>0)go(cur-1,{all:true});};
+function closeOverlay(){overlay.classList.remove('show');}
+function toggleOverlay(){overlay.classList.toggle('show');}
+function toggleBlack(){blackout.classList.toggle('show');}
+function toggleFull(){
+  if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+  else document.exitFullscreen&&document.exitFullscreen();
+}
+$('btnMenu').addEventListener('click',e=>{e.stopPropagation();toggleOverlay();});
+$('btnFull').addEventListener('click',e=>{e.stopPropagation();toggleFull();});
+$('btnPrev').addEventListener('click',e=>{e.stopPropagation();prev();});
+$('btnNext').addEventListener('click',e=>{e.stopPropagation();next();});
+overlay.addEventListener('click',e=>{if(e.target===overlay)closeOverlay();});
+blackout.addEventListener('click',toggleBlack);
+
+/* 点击空白推进（控件与可点击演示台除外） */
+stage.addEventListener('click',e=>{
+  if(e.target.closest('button,input,label,a,.controls,.ctrls,.pnav,.overlay,.toc-item,.blackout'))return;
+  if(overlay.classList.contains('show')){closeOverlay();return;}
+  if(e.target.closest('.screen')){const s=steps[cur-1];if(s&&s.click)return;}
+  next();
+});
+/* 滚轮：鼠标一格 = 立刻翻一页；触摸板一次滑动只翻一页 */
+let wAcc=0,wTimer=0;
+const NOTCH=40;
+function flushWheel(){
+  const a=wAcc;wAcc=0;
+  if(Math.abs(a)>=24)(a>0?next():prev());
+}
+stage.addEventListener('wheel',e=>{
+  if(e.target.closest('.controls,.overlay'))return;
+  if(e.target.closest('.screen')){const s=steps[cur-1];if(s&&s.click)return;}
+  const d=e.deltaY*(e.deltaMode===1?16:(e.deltaMode===2?400:1));
+  if(!d)return;
+  if(Math.abs(d)>=NOTCH){
+    wAcc=0;clearTimeout(wTimer);
+    d>0?next():prev();
+    return;
+  }
+  wAcc+=d;
+  clearTimeout(wTimer);
+  wTimer=setTimeout(flushWheel,90);
+},{passive:true});
+let tx=0,ty=0;
+stage.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+stage.addEventListener('touchend',e=>{
+  if(e.target.closest('button,input,label,.controls,.overlay'))return;
+  if(e.target.closest('.screen')){const s=steps[cur-1];if(s&&s.click)return;}
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<45)return;
+  (Math.abs(dx)>Math.abs(dy)?dx<0:dy<0)?next():prev();
+},{passive:true});
+/* 键盘 */
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'&&e.key!=='Escape')return;
+  if((e.key===' '||e.key==='Enter')&&e.target.tagName==='BUTTON')return;
+  switch(e.key){
+    case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter':
+      e.preventDefault();next();break;
+    case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+      e.preventDefault();prev();break;
+    case 'Home': e.preventDefault();go(0);break;
+    case 'End': e.preventDefault();go(TOTAL-1,{all:true});break;
+    case 'f': case 'F': toggleFull();break;
+    case 'o': case 'O': toggleOverlay();break;
+    case 'b': case 'B': toggleBlack();break;
+    case 'Escape': closeOverlay();blackout.classList.remove('show');break;
+  }
+});
+
+/* ========================= 互动分发 ========================= */
+const ITEM_KEY=['动','势','热','电','化','光'];
+const ITEM_MSG=[
+ '对！运动的物体有动能——越快、越重，动能越大。',
+ '对！拉长的橡皮筋存着弹性势能，一松手就变成动能。',
+ '对！温度高，分子运动剧烈——这是热能（内能）。',
+ '对！闪电是电荷的剧烈放电——电能。',
+ '对！食物里藏着化学能，在身体里被释放出来。',
+ '对！阳光携带光能——地球上几乎一切能量的源头。'];
+const DEV_MSG=[
+ '光能 → 电能：光照射硅片，直接把光变成电。',
+ '电能 → 动能：电动机带动扇叶旋转。',
+ '化学能 → 热能：燃气燃烧，把藏着的化学能放出来。',
+ '水的动能 → 电能：水流推动水轮机，再带动发电机。',
+ '光能 → 化学能：叶子把阳光存进糖里——这是光合作用的本质。',
+ '动能 → 热：摩擦让运动变成热，手就暖了。'];
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act,v=el.dataset;
+  switch(a){
+   case 'item':{
+     S.sel=+v.i;
+     document.querySelectorAll('[data-act="item"]').forEach((b,j)=>b.classList.toggle('sel',j===S.sel));
+     fb(S.done[S.sel]?'这个已经分对了，换一个。':'它属于哪种能量？在下面选。');
+     break;}
+   case 'cat':{
+     if(S.sel==null||S.sel<0){fb('先点上面一个事物，再选能量。','bad');break;}
+     const i=S.sel;
+     if(S.done[i]){fb('这个已经分对了，换一个。');break;}
+     if(v.k===ITEM_KEY[i]){
+       S.done[i]=true;
+       const btn=document.querySelectorAll('[data-act="item"]')[i];
+       btn.classList.add('done');btn.classList.remove('sel');
+       btn.textContent=btn.textContent.replace(' ✓','')+' ✓';
+       const n=S.done.filter(Boolean).length;
+       fb(ITEM_MSG[i]+(n===6?' 六个全对！能量的六种形态齐了。':''),'good');
+     }else fb('再想想：它是运动？被拉紧？发热？带电？藏能量？还是发光？','bad');
+     break;}
+   case 'dev':{
+     S.dev=+v.i;S.seen[S.dev]=true;
+     document.querySelectorAll('[data-act="dev"]').forEach((b,j)=>b.classList.toggle('sel',j===S.dev));
+     const n=S.seen.filter(Boolean).length;
+     fb(DEV_MSG[S.dev]+(n===6?' 六种转换都看完了！':''),'good');
+     break;}
+   case 'swing':{
+     if(!S.run){S.run=true;
+       if(S.E0==null)S.E0=9.8*2*(1-Math.cos(1.05));
+       fb(S.fr?'有摩擦：盯着红色热能条慢慢变长。':'没有摩擦：势能和动能来回换，总计不变。');}
+     break;}
+   case 'fric':{
+     S.fr=!S.fr;
+     $('fricBtn').textContent='摩擦：'+(S.fr?'开':'关');
+     $('fricBtn').classList.toggle('sel',S.fr);
+     if(!S.fr){S.th=1.05;S.w=0;S.run=false;S.heat=0;S.PE=null;S.KE=null;
+       S.E0=9.8*2*(1-Math.cos(1.05));}
+     fb(S.fr?'摩擦开了：摆会慢慢停下——机械能变成了热，总能量仍然守恒。':'摩擦关了，摆回到起点，重新释放试试。');
+     break;}
+   case 'pendreset':{
+     S.th=1.05;S.w=0;S.run=false;S.heat=0;S.PE=null;S.KE=null;
+     S.E0=9.8*2*(1-Math.cos(1.05));
+     fb('回到起点。');break;}
+   case 'climb':{
+     S.mode=v.m;S.prog=0;S.simT=0;S.running=true;
+     fb(v.m==='walk'?'慢慢走……注意计时。':'冲！注意计时。');
+     break;}
+   case 'climbreset':{
+     S.mode=null;S.prog=0;S.simT=0;S.running=false;S.res={};
+     fb('清空对比，再来一次。');break;}
+   case 'ignite':{S.on=true;
+     fb('煤烧开锅炉 → 蒸汽推汽轮机 → 发电机发电 → 城市亮灯。点设备看每一步。','good');break;}
+   case 'stopfire':{S.on=false;fb('停机。城市断电了——电不能凭空来。');break;}
+   case 'engtoggle':{
+     S.run=!S.run;S.target=null;
+     $('engBtn').textContent=S.run?'暂停':'连续运转';
+     $('engBtn').classList.toggle('primary',!S.run);
+     break;}
+   case 'engstep':{
+     S.run=false;$('engBtn').textContent='连续运转';$('engBtn').classList.add('primary');
+     S.target=(Math.floor((S.a||0)/180)+1)*180;
+     break;}
+   case 'engreset':{
+     S.a=0;S.run=false;S.target=null;S.last=-1;
+     $('engBtn').textContent='连续运转';$('engBtn').classList.add('primary');
+     fb('回到进气冲程起点。');break;}
+   case 'mmode':{
+     S.mode=v.m;refreshCtrls();
+     fb(S.mode==='motor'?'电动机：电流进线圈，线圈在磁场里受力转动——电能 → 动能。'
+       :'发电机：手摇线圈，导线里产生电流——动能 → 电能。拖滑块改变转速。','good');
+     break;}
+   case 'school':{
+     S.school=!S.school;
+     $('schBtn').textContent=S.school?'回到 1 只灯':'算全校 1000 只灯';
+     $('schBtn').classList.toggle('sel',S.school);
+     fb(S.school?'全校换 LED：一年省下的电和钱，看画面下方。':'回到单只灯的账。');
+     break;}
+   case 'ans':{
+     const c=CASES[S.idx||0];
+     if(S.solved){fb('这案已破，点「下一案」。');break;}
+     if(+v.i===c.ok){S.solved=true;
+       fb('✓ 正确！'+c.hint+((S.idx||0)===2?' 三案全破——按 → 带走最后一句话。':' 点「下一案」。'),'good');}
+     else fb('再想想：能量从哪进来？中间经过什么？最后从哪出去？','bad');
+     break;}
+   case 'nextcase':{
+     if(!S.solved){fb('先破案，再进下一案。','bad');break;}
+     if((S.idx||0)>=2){fb('三案全破！按 → 看结论。','good');break;}
+     S.idx++;S.solved=false;refreshCtrls();
+     fb('新案子来了。');break;}
+  }
+});
+/* 滑块 */
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='geo'){S.time=+e.target.value;
+    $('geov').textContent=(S.time/10000).toFixed(1)+' 亿年';}
+  if(id==='rpm'){S.rpm=+e.target.value;$('rpmv').textContent=S.rpm+' rpm';}
+  if(id==='mspd'){S.spd=+e.target.value;$('mspdv').textContent=S.spd;}
+  if(id==='wind'){S.v=+e.target.value;$('windv').textContent=S.v.toFixed(1)+' m/s';
+    const P=windP(S.v);
+    if(S.v<3)fb('风太小，叶片转不起来（切入风速约 3 m/s）。');
+    else if(S.v>=25)fb('风太大！风机顺桨停机保护自己（切出风速约 25 m/s）。','bad');
+    else if(S.v>=12)fb('达到额定功率 2000 kW：再快也不超发，保护机组。','good');
+    else fb('风速 '+S.v.toFixed(1)+' m/s → 功率约 '+Math.round(P)+' kW。试试把风速翻倍，功率是不是约 8 倍？');}
+  if(id==='hrs'){S.h=+e.target.value;$('hrsv').textContent=S.h+' 小时';}
+});
+/* 演示台点击（第 7 站火电厂） */
+cv.addEventListener('click',e=>{
+  const s=steps[cur-1];if(!s||!s.click)return;
+  const r=cv.getBoundingClientRect();
+  s.click((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H);
+});
+
+/* ========================= 封面动画 ========================= */
+const ccv=$('coverCv'),cctx=ccv.getContext('2d');
+const CW=560,CH=420;
+ccv.width=CW*dpr;ccv.height=CH*dpr;cctx.setTransform(dpr,0,0,dpr,0,0);
+function coverDraw(t){
+  const g=cctx.createLinearGradient(0,0,0,CH);
+  g.addColorStop(0,'#0b1526');g.addColorStop(1,'#060b16');
+  cctx.fillStyle=g;cctx.fillRect(0,0,CW,CH);
+  /* 太阳 */
+  cctx.save();cctx.translate(120,100);
+  cctx.globalAlpha=.2+.06*Math.sin(t*1.5);
+  cctx.fillStyle=C.gold;cctx.beginPath();cctx.arc(0,0,74,0,7);cctx.fill();
+  cctx.globalAlpha=1;cctx.beginPath();cctx.arc(0,0,44,0,7);cctx.fill();
+  cctx.strokeStyle=C.gold;cctx.lineWidth=3;
+  for(let k=0;k<12;k++){const a=k*Math.PI/6+t*.25;
+    cctx.beginPath();cctx.moveTo(56*Math.cos(a),56*Math.sin(a));cctx.lineTo(70*Math.cos(a),70*Math.sin(a));cctx.stroke();}
+  cctx.restore();
+  /* 风机 */
+  const hx=390,hy=170;
+  cctx.strokeStyle='#8fa3c8';cctx.lineWidth=7;cctx.lineCap='round';
+  cctx.beginPath();cctx.moveTo(hx,330);cctx.lineTo(hx,hy);cctx.stroke();
+  cctx.save();cctx.translate(hx,hy);cctx.rotate(t*1.4);
+  cctx.fillStyle=C.cyan;
+  for(let k=0;k<3;k++){cctx.save();cctx.rotate(k*2*Math.PI/3);
+    cctx.beginPath();cctx.moveTo(0,0);cctx.quadraticCurveTo(8,-44,2,-86);
+    cctx.quadraticCurveTo(-5,-44,0,0);cctx.fill();cctx.restore();}
+  cctx.restore();
+  cctx.fillStyle='#1b2c4a';cctx.beginPath();cctx.arc(hx,hy,8,0,7);cctx.fill();
+  /* 太阳能板 */
+  cctx.save();cctx.translate(230,300);
+  cctx.fillStyle='#14304f';cctx.strokeStyle=C.blue;cctx.lineWidth=2;
+  cctx.beginPath();cctx.moveTo(-60,26);cctx.lineTo(-38,-16);cctx.lineTo(52,-16);cctx.lineTo(30,26);cctx.closePath();
+  cctx.fill();cctx.stroke();
+  cctx.strokeStyle='rgba(91,157,255,.5)';cctx.lineWidth=1;
+  for(let k=1;k<3;k++){cctx.beginPath();cctx.moveTo(-60+k*30,26);cctx.lineTo(-38+k*30,-16);cctx.stroke();}
+  cctx.restore();
+  /* 城市 */
+  const bs=[[440,250,36,80],[484,230,40,100],[530,262,26,68]];
+  bs.forEach((b,bi)=>{
+    cctx.fillStyle='#152238';cctx.fillRect(b[0],b[1],b[2],b[3]);
+    for(let r=0;r<Math.floor(b[3]/22);r++)for(let c=0;c<Math.floor(b[2]/16);c++){
+      cctx.fillStyle=C.gold;cctx.globalAlpha=.5+.5*Math.sin(t*1.6+bi+r*2+c);
+      cctx.fillRect(b[0]+5+c*16,b[1]+8+r*22,7,9);cctx.globalAlpha=1;}
+  });
+  /* 地面 */
+  cctx.strokeStyle=C.line;cctx.lineWidth=2;
+  cctx.beginPath();cctx.moveTo(20,330);cctx.lineTo(540,330);cctx.stroke();
+  /* 能量流：太阳 → 板 / 风机 → 城市 */
+  function flow(x1,y1,x2,y2,col,ph){
+    cctx.save();cctx.strokeStyle=col;cctx.lineWidth=2.5;
+    cctx.setLineDash([10,9]);cctx.lineDashOffset=-t*50-ph;
+    cctx.beginPath();cctx.moveTo(x1,y1);cctx.lineTo(x2,y2);cctx.stroke();cctx.restore();}
+  flow(160,140,215,282,C.gold,0);
+  flow(300,300,436,282,C.blue,20);
+  flow(398,180,470,232,C.cyan,40);
+  cctx.fillStyle=C.muted;cctx.font='400 14px '+F;cctx.textAlign='center';
+  cctx.fillText('阳光 · 风 · 电 · 动力',CW/2,CH-26);
+}
+
+/* ========================= 动画主循环 ========================= */
+let last=performance.now(),tt=0;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;tt+=dt;
+  if(cur===0)coverDraw(tt);
+  if(cur>0&&cur<TOTAL-1){
+    const s=steps[cur-1];
+    const screenOn=$('lesson').querySelector('.screen').classList.contains('on');
+    if(screenOn&&s.tick)s.tick(dt,tt);
+    if(s.draw)s.draw(dt,tt);
+  }
+  requestAnimationFrame(loop);
+}
+go(0);requestAnimationFrame(loop);
+/* 支持 #3 直接定位某一页（与目录编号一致），方便课前打开 */
+function applyHash(){
+  const h=(location.hash||'').match(/#(\d+)/);
+  if(h){const n=parseInt(h[1],10)-1;if(n>=0&&n<TOTAL)go(n,{all:true});}
+}
+applyHash();
+addEventListener('hashchange',applyHash);
+</script>
+</body>
+</html>
