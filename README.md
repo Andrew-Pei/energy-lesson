@@ -1,3 +1,5 @@
+> 📦 本仓库已统一收纳至总仓 [scitech-courseware](https://github.com/Andrew-Pei/scitech-courseware)，新地址：<https://andrew-pei.github.io/scitech-courseware/energy-lesson/>。此仓库仅作历史存档，后续更新请到总仓的 `energy-lesson/` 目录。
+
 # 能量的旅行 · 能源与动力
 
 初一科技课互动课件：能源与动力。单文件 HTML，全部内联，离线可用。机械类站点为 Three.js 真 3D（金属材质 / 阴影 / 剖视），其余站点为质感升级的 2D Canvas；无 WebGL 的环境自动降级为 2D 兜底，不影响授课。
